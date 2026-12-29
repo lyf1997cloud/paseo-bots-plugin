@@ -270,6 +270,12 @@ const agentOptions = z.object({
   ])).optional(),
   options: z.record(z.string(), z.unknown()).optional(),
 });
+export const projectAvatarRpc = defineRpc({
+  name: "project-avatar",
+  input: z.object({ agentId: z.uuid() }),
+  output: z.object({ uri: z.string().startsWith("data:image/png;base64,").nullable() }),
+});
+
 export const assistantRpc = defineRpc({
   name: "assistants",
   input: z.discriminatedUnion("op", [

@@ -1,12 +1,13 @@
-import { useSidebarComposer } from "./sidebar-host";
+import { useSidebarComposer, useSidebarRpc } from "./sidebar-host";
+import { useQuery } from "@tanstack/react-query";
 import { useProjectShortcuts } from "./project-shortcuts";
 import { TeamAvatar, TeamEditor, TeamMenu, TeamStop, useSidebarTeams, type TeamTile } from "./teams";
 import { TEAM, type Team } from "../shared/teams";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import { useAgent, useAgents, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
-import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, sidebarBotId, type Bot, type ReviewScope } from "../shared/bots";
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Image, Platform, Pressable, Text, View, useWindowDimensions, type GestureResponderEvent, type ViewStyle } from "react-native";
+import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, projectAvatarRpc, sidebarBotId, type Bot, type ReviewScope } from "../shared/bots";
 import { DELEGATION_BOT_KEY } from "../shared/delegation";
 import { readSidebarValue, writeSidebarValue, sidebarOrder, useAssistantChanges, useAssistantData, useAssistantList, useSidebarOrder, type AssistantData } from "./data";
 import { botOrderKey, sortSidebarBots } from "./sidebar-order";
@@ -139,7 +140,22 @@ function usePortraitProgress(enabled: boolean, duration: number, loop: boolean) 
   return progress;
 }
 
-function BotPortrait({ faces, bot, hostId, theme, t, backdrop, pendingReview, hovered, reduceMotion }: {
+function ProjectAvatar({ hostId, agentId, children }: { hostId: string; agentId: string; children: ReactNode }) {
+  const getAvatar = useSidebarRpc(projectAvatarRpc);
+  const { data } = useQuery({
+    queryKey: ["project-assistant-avatar", hostId, agentId],
+    queryFn: () => getAvatar({ agentId }),
+    staleTime: 60_000, retry: false,
+  });
+  const [failed, setFailed] = useState<string>();
+  const uri = data?.uri;
+  if (!uri || uri === failed) return children;
+  return <Image testID="project-assistant-avatar" source={{ uri }} resizeMode="cover"
+    style={{ width: 30, height: 30, borderRadius: 8 }} onError={() => setFailed(uri)} />;
+}
+
+function BotPortrait({ faces, bot, hostId, theme, t, backdrop, pendingReview, hovered, reduceMotion, project }: {
+  project?: boolean;
   faces?: Bot[]; bot: Pick<Bot, "portrait" | "color" | "agentId"> & Partial<Bot>;
   hostId: string; theme: Theme; t: AssistantData["t"]; backdrop: string; pendingReview: boolean;
   hovered: boolean; reduceMotion: boolean;
@@ -161,9 +177,10 @@ function BotPortrait({ faces, bot, hostId, theme, t, backdrop, pendingReview, ho
   const size = badge === "pending" || badge === "running" ? 14 : 8;
   const reading = usePortraitProgress(!reduceMotion && badge === "running", 3600, true);
   const greeting = usePortraitProgress(!reduceMotion && hovered, 400, false);
+  const portrait = faces ? <TeamAvatar faces={faces} /> : <Portrait bot={bot} size={30} reading={reading} greeting={greeting}
+    activity={badge === "permission" ? "pending" : badge} reduceMotion={reduceMotion} />;
   return <View>
-    {faces ? <TeamAvatar faces={faces} /> : <Portrait bot={bot} size={30} reading={reading} greeting={greeting}
-      activity={badge === "permission" ? "pending" : badge} reduceMotion={reduceMotion} />}
+    {project ? <ProjectAvatar hostId={hostId} agentId={agentId}>{portrait}</ProjectAvatar> : portrait}
     {badge && <View testID={"paseo-bot-status-" + badge} accessible
       accessibilityLabel={t(labels[badge])}
       accessibilityRole={badge === "running" ? "progressbar" : undefined}
@@ -592,7 +609,7 @@ export function AssistantSidebar({ theme, composerClient, host, subscriptionHost
               onPress={() => { ++latestOpen.current; openAgent(ref); }}
               icon={(backdrop, hovered) => <BotPortrait {...{ theme, t, backdrop, hovered, reduceMotion }}
                 bot={{ agentId: ref.id, portrait: "pudding", color: "#B9A5FF", offline: unavailable }}
-                hostId={ref.hostId} pendingReview={false} />} />
+                hostId={ref.hostId} pendingReview={false} project />} />
           </View>;
         })}
       </View>

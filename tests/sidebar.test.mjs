@@ -641,6 +641,14 @@ test("a project shortcut reopens the original chat without making a Bot request"
     assert.ok(markup.includes('aria-label="Ally"'));
     assert.ok(markup.includes('aria-label="Alice"'));
     assert.ok(!markup.includes("Alice · settings"));
+    assert.ok(!markup.includes('data-testid="project-assistant-avatar"'));
+    const key = ["project-assistant-avatar", "host", "alice"];
+    cache.setQueryData(key, { uri: "data:image/png;base64,aW1hZ2U=" });
+    try {
+      const withAvatar = renderSidebar();
+      assert.equal(withAvatar.match(/data-testid="project-assistant-avatar"/g)?.length, 1);
+    } finally { cache.removeQueries({ queryKey: key }); }
+    renderSidebar({ openScreen: event => visits.push(event.params) });
     pressHandlers.get("Alice")();
     assert.deepEqual(visits, [{ agentId: "alice", serverId: "host" }]);
     assert.equal(requests.length, count);

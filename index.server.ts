@@ -1,3 +1,4 @@
+import { projectAvatar } from "./server/project-avatar";
 import { createMinutesCli } from "./server/minutes-cli.ts";
 import { createMeetings } from "./server/meetings.ts";
 import { meetingReadGuidance, registerMeetingAgent } from "./server/meeting-agent.ts";
@@ -36,7 +37,7 @@ import { startEventReceiver } from "./server/event-receiver";
 import { createEventWorker } from "./server/event-worker";
 import { readEventResultText, shortEventError } from "./server/event-results";
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, assistantChanges, assistantRpc, botCreate, botEdit, delegationNote, sidebarBotId,
-  memForgetInput, memLsInput, memOverviewInput, memReadInput, memSearchInput, memUpsertInput,
+  memForgetInput, memLsInput, memOverviewInput, memReadInput, memSearchInput, memUpsertInput, projectAvatarRpc,
   REVIEW_KIND, SCHEDULE_RESULT_KIND, scheduleAgentDefaults, reviewChanges, reviewRpc, skillAction, skillId, taskAction, type Bot, type ChangeTarget, type ReviewDraft, type ReviewRow, type ReviewScope, type Skill, type SkillManagementChange, type TaskChange, type TaskPermissions } from "./shared/bots";
 import { listAgentOptions, preferredAgentConfig, resolveAgentSelection, selectAgentConfig, validateTaskAgent } from "./server/agent-config";
 import { createMemoryStore } from "./server/memory";
@@ -1113,6 +1114,10 @@ export default function contribute(server: PluginServerContext) {
     console.error("Paseo Bots:", error instanceof Error ? error.message : error);
     return "OPERATION_FAILED";
   }
+
+  server.handle(projectAvatarRpc, async ({ agentId }) => ({
+    uri: await projectAvatar(await dataPath, agentId),
+  }));
 
   server.handle(assistantChanges, (_, { push, signal }) => {
     const listener = (target: ChangeTarget) => push({ changed: true, target });

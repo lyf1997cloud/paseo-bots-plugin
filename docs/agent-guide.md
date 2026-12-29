@@ -2,7 +2,9 @@
 
 ## Local project shortcuts
 
-The Bot grid also opens existing project coordinators. A top-level, visible Agent in the host's `.paseo/project-bots` directory with the label `alice.role=project-coordinator` gets a lavender shortcut. Its name comes from the start of its title, up to a spaced middle dot. It keeps its original chat, permissions and channel bindings. It has no Bot settings or delegation identity.
+The Bot grid also opens existing project coordinators. A top-level, visible Agent in the host's `.paseo/project-bots` directory with the label `alice.role=project-coordinator` gets a shortcut. Its name comes from the start of its title, up to a spaced middle dot. It keeps its original chat, permissions and channel bindings. It has no Bot settings or delegation identity.
+
+To use an existing avatar, copy a static PNG (up to 512 KiB and 2048 pixels per side) to `$PASEO_HOME/plugin-data/personal-assistants/project-avatars/<agent-uuid>.png` on the host. Reopen the sidebar after reloading the plugin and check that the image appears beside the name. Connected clients load the copy from the host. Replace the file to update it. Missing or invalid images use the lavender default.
 
 To verify, click the shortcut and check the selected chat, switch back to a Bot, and check that both original chats are intact. The companion workspace view hides a project only while all its visible chats have mounted shortcuts. Search remains available. Disabling the header or adding an ordinary chat restores the project in the tree.
 
