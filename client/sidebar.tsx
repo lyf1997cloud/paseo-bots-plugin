@@ -1,4 +1,5 @@
 import { useSidebarComposer } from "./sidebar-host";
+import { useProjectShortcuts } from "./project-shortcuts";
 import { TeamAvatar, TeamEditor, TeamMenu, TeamStop, useSidebarTeams, type TeamTile } from "./teams";
 import { TEAM, type Team } from "../shared/teams";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
@@ -139,7 +140,8 @@ function usePortraitProgress(enabled: boolean, duration: number, loop: boolean) 
 }
 
 function BotPortrait({ faces, bot, hostId, theme, t, backdrop, pendingReview, hovered, reduceMotion }: {
-  faces?: Bot[]; bot: Bot; hostId: string; theme: Theme; t: AssistantData["t"]; backdrop: string; pendingReview: boolean;
+  faces?: Bot[]; bot: Pick<Bot, "portrait" | "color" | "agentId"> & Partial<Bot>;
+  hostId: string; theme: Theme; t: AssistantData["t"]; backdrop: string; pendingReview: boolean;
   hovered: boolean; reduceMotion: boolean;
 }) {
   const agentId = bot.agentId ?? "";
@@ -227,10 +229,10 @@ function AndroidBotPortraitPress({ children, onPress, onLongPress, onRelease, se
 }
 
 function NavigationTile({ theme, label, active, icon, onPress, settingsLabel, onSettings, touchLayout, unavailable, leaving, accessibilityLabel,
-  onLongPress, onPressOut, dragging, reduceMotion }: {
+  onLongPress, onPressOut = () => {}, dragging, reduceMotion }: {
   theme: Theme; label: string; active: boolean; icon(backdrop: string, hovered: boolean): ReactNode; onPress(): void;
-  settingsLabel: string; onSettings(): void; touchLayout: boolean; unavailable: boolean; leaving: boolean; accessibilityLabel?: string;
-  onLongPress?: (event: GestureResponderEvent) => void; onPressOut(): void; dragging: boolean; reduceMotion: boolean;
+  settingsLabel?: string; onSettings?: () => void; touchLayout: boolean; unavailable: boolean; leaving: boolean; accessibilityLabel?: string;
+  onLongPress?: (event: GestureResponderEvent) => void; onPressOut?: () => void; dragging: boolean; reduceMotion: boolean;
 }) {
   const [hovered, setHovered] = useState(false);
   const [portraitPressed, setPortraitPressed] = useState(false);
@@ -268,7 +270,7 @@ function NavigationTile({ theme, label, active, icon, onPress, settingsLabel, on
         fontSize: Math.round(fontSize * 12 / 14),
         fontWeight: active ? "600" : "400" }}>{label}</Text>
     </Pressable>
-    {!disabled && <View pointerEvents="box-none" style={{ position: "absolute", top: 0, right: 0 }}>
+    {!disabled && onSettings && settingsLabel && <View pointerEvents="box-none" style={{ position: "absolute", top: 0, right: 0 }}>
       <SidebarAction {...{ theme }} label={settingsLabel} icon="Settings2" onPress={onSettings}
         visible={touchLayout || hovered} />
     </View>}
@@ -364,6 +366,7 @@ export function AssistantSidebar({ theme, composerClient, host, subscriptionHost
   const bots = orderedBots ?? [];
   const allBots = sortedBots ?? [];
   const { tiles, removeTile } = useBotTiles(orderedBots, host.id);
+  const shortcuts = useProjectShortcuts(host.id);
   const reachable = new Set(botList.data?.reachableHostIds ?? [host.id]);
   const registered = new Set(botList.data?.registeredHostIds ?? [host.id]);
   const settingsBot = settings?.id ? allBots.find((bot) => bot.id === settings.id && bot.hostId === settings.hostId) : undefined;
@@ -576,6 +579,21 @@ export function AssistantSidebar({ theme, composerClient, host, subscriptionHost
               ? (event) => { if (!moving.current) drag.arm(tile.key, event); } : undefined}
             onPressOut={drag.disarm} />
           </AnimatedBotTile>;
+        })}
+        {shortcuts.map(({ ref, name }, index) => {
+          const width = gridWidth ? tileWidth + ((tiles.length + index) % columns < extraPixels ? 1 : 0) : "100%";
+          const selected = focusedAgentKey
+            ? focusedAgentKey === JSON.stringify([ref.hostId, ref.id])
+            : !!focusedComposer && composerClient?.composers?.({ agentId: ref.id })[0] === focusedComposer;
+          const unavailable = hosts.some(h => h.serverId === ref.hostId && h.status !== "online");
+          return <View key={ref.key} testID={"project-assistant-" + ref.id} style={{ width }}>
+            <NavigationTile {...{ theme, reduceMotion, touchLayout, unavailable }}
+              label={name || t("projectAssistant")} active={selected} leaving={false} dragging={false}
+              onPress={() => { ++latestOpen.current; openAgent(ref); }}
+              icon={(backdrop, hovered) => <BotPortrait {...{ theme, t, backdrop, hovered, reduceMotion }}
+                bot={{ agentId: ref.id, portrait: "pudding", color: "#B9A5FF", offline: unavailable }}
+                hostId={ref.hostId} pendingReview={false} />} />
+          </View>;
         })}
       </View>
     </View>

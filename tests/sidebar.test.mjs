@@ -625,6 +625,28 @@ test("a Bot row requests native chat navigation by agent reference", async () =>
   assert.deepEqual(events, [{ screenId: "open-chat", params: { agentId: "agent", serverId: "host" } }]);
 });
 
+test("a project shortcut reopens the original chat without making a Bot request", () => {
+  const custom = { id: "alice", hostId: "host", workspaceId: "ws", labels: { "alice.role": "project-coordinator" },
+    title: "Alice · Project Q&A", cwd: "/demo/.paseo/project-bots", metadata: {}, background: false,
+    ref: { ...opened, id: "alice", key: "local-alice" } };
+  const visits = [];
+  const count = requests.length;
+  try {
+    sidebarAgents = [custom, ...[{ background: true }, { parentAgentId: "other" }, { hostId: "remote" },
+      { cwd: "/demo/project-bots" }, { labels: {} }].map((change, n) => ({
+        ...custom, ...change, id: String(n), ref: { ...opened, key: String(n), id: String(n) },
+      }))];
+    const markup = renderSidebar({ openScreen: event => visits.push(event.params) });
+    assert.equal(markup.match(/data-testid="project-assistant-/g)?.length, 1);
+    assert.ok(markup.includes('aria-label="Ally"'));
+    assert.ok(markup.includes('aria-label="Alice"'));
+    assert.ok(!markup.includes("Alice · settings"));
+    pressHandlers.get("Alice")();
+    assert.deepEqual(visits, [{ agentId: "alice", serverId: "host" }]);
+    assert.equal(requests.length, count);
+  } finally { sidebarAgents = []; }
+});
+
 test("opening a Bot prioritizes choices, unread results, running tabs and then tab order", async () => {
   const agent = (id, patch = {}) => ({
     id, hostId: "host", workspaceId: "w", status: "idle", createdAt: id, background: false,

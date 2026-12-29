@@ -1120,6 +1120,7 @@ export const translations = {
   ],
   botOptionsUnavailable: ["Provider options are unavailable for this configuration.", "이 구성에서는 프로바이더 옵션을 사용할 수 없습니다.", "当前配置的提供方选项不可用。"],
   assistants: ["Bot", "봇", "个人助手"],
+  projectAssistant: ["Project assistant", "프로젝트 도우미", "项目助手"],
   add: ["New bot", "새 봇", "新建助手"],
   settings: ["Bot settings", "봇 설정", "助手设置"],
   host: ["Host", "호스트", "主机"],

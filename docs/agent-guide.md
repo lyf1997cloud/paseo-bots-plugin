@@ -1,5 +1,11 @@
 # Paseo Bots user guide
 
+## Local project shortcuts
+
+The Bot grid also opens existing project coordinators. A top-level, visible Agent in the host's `.paseo/project-bots` directory with the label `alice.role=project-coordinator` gets a lavender shortcut. Its name comes from the start of its title, up to a spaced middle dot. It keeps its original chat, permissions and channel bindings. It has no Bot settings or delegation identity.
+
+To verify, click the shortcut and check the selected chat, switch back to a Bot, and check that both original chats are intact. The companion workspace view hides a project only while all its visible chats have mounted shortcuts. Search remains available. Disabling the header or adding an ordinary chat restores the project in the tree.
+
 This guide is for Agents helping users with Paseo Bots. The user can start by describing their goal. Work through the first steps below, then find the relevant features. Each feature includes the problem it solves and a prompt the user can give an Agent.
 
 ## First steps
